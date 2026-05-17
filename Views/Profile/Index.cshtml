@@ -98,23 +98,31 @@
                     </div>
                 </div>
 
-                @if (TempData["Success"] != null)
-                {
-                    <div class="mb-8 p-4 bg-emerald-50 text-emerald-700 rounded-2xl text-xs font-bold border border-emerald-100 flex items-center gap-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        @TempData["Success"]
-                    </div>
-                }
+                <div id="success-box" class="mb-8 p-4 bg-emerald-50 text-emerald-700 rounded-2xl text-xs font-bold border border-emerald-100 hidden items-center gap-3 animate-bounce">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span>@TempData["Success"]</span>
+                </div>
 
-                <form asp-action="ChangePassword" method="post" class="space-y-6">
+                <div id="error-box" class="mb-8 p-4 bg-rose-50 text-rose-700 rounded-2xl text-xs font-bold border border-rose-100 hidden items-center gap-3">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.876c1.27 0 2.09-1.383 1.458-2.455L13.458 4.455c-.632-1.072-2.174-1.072-2.806 0L3.062 15.545c-.632 1.072.188 2.455 1.458 2.455z"/></svg>
+                    <span>@TempData["Error"]</span>
+                </div>
+
+                <form id="password-form" asp-action="ChangePassword" method="post" class="space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
+                        <div class="relative">
                             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Current Password</label>
-                            <input type="password" name="currentPassword" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold text-slate-900" required />
+                            <input type="password" name="currentPassword" id="currentPassword" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold text-slate-900" required />
+                            <button type="button" onclick="togglePass('currentPassword')" class="absolute right-4 top-[3.25rem] text-slate-300 hover:text-indigo-500 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
                         </div>
-                        <div>
+                        <div class="relative">
                             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">New Secure Password</label>
                             <input type="password" name="newPassword" id="newPassword" onkeyup="checkStrength(this.value)" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold text-slate-900" required />
+                            <button type="button" onclick="togglePass('newPassword')" class="absolute right-4 top-[3.25rem] text-slate-300 hover:text-indigo-500 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
                             
                             <!-- Tactical Strength Meter -->
                             <div class="mt-4 px-1">
@@ -140,6 +148,66 @@
 
             <!-- Strength Meter Script -->
             <script>
+                // Save thresholds to Database
+        document.getElementById('password-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalBtnText = btn.innerHTML;
+            
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const errorBox = document.getElementById('error-box');
+            const successBox = document.getElementById('success-box');
+
+            // Reset UI
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> <span>Verifying...</span>`;
+
+            try {
+                const formData = new FormData();
+                formData.append('currentPassword', currentPassword);
+                formData.append('newPassword', newPassword);
+
+                const response = await fetch('@Url.Action("ChangePassword", "Profile")', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success) {
+                        // SUCCESS: Show green and THEN reload so browser saves the REAL password
+                        successBox.querySelector('span').textContent = result.message;
+                        successBox.classList.remove('hidden');
+                        successBox.classList.add('flex');
+                        
+                        setTimeout(() => {
+                            location.reload(); 
+                        }, 2000);
+                    } else {
+                        // FAILURE: Show red error, browser will NOT prompt to save
+                        errorBox.querySelector('span').textContent = result.message;
+                        errorBox.classList.remove('hidden');
+                        errorBox.classList.add('flex');
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnText;
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                btn.disabled = false;
+                btn.innerHTML = originalBtnText;
+            }
+        });
+
+        function togglePass(id) {
+                    const input = document.getElementById(id);
+                    input.type = input.type === 'password' ? 'text' : 'password';
+                }
+
                 function checkStrength(password) {
                     const bars = [
                         document.getElementById('bar-1'),

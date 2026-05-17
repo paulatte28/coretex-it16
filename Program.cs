@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using coretex_finalproj.Services;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
             maxRetryDelay: TimeSpan.FromSeconds(30),
             errorNumbersToAdd: null);
     }));
+
+// --- TACTICAL UPGRADE: Payload Flooding Protection ---
+// Limit every single request to a maximum of 10MB. 
+// This prevents "Buffer Exhaustion" attacks where a hacker sends a massive file to crash the server.
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 10 * 1024 * 1024; // 10MB limit
+});
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // Register generic API services
@@ -111,12 +120,31 @@ app.Use(async (context, next) =>
 
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    
-    // Privacy & Leak Protection
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    
-    // Hardware Hijack Protection (Disabling unused browser features)
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), usb=()";
+    
+    // HSTS: Force HTTPS only for 1 year
+    context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload";
+
+    // --- REAL-TIME IP RATE LIMITER ---
+    var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    var cache = context.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+    var key = $"rate_limit_{ip}";
+    
+    if (cache.TryGetValue(key, out int count))
+    {
+        if (count > 50) // Threshold: Max 50 requests per 10 seconds per IP
+        {
+            context.Response.StatusCode = 429;
+            await context.Response.WriteAsync("SYSTEM ALERT: Excessive request rate detected. IP temporarily throttled.");
+            return;
+        }
+        cache.Set(key, count + 1, TimeSpan.FromSeconds(10));
+    }
+    else
+    {
+        cache.Set(key, 1, TimeSpan.FromSeconds(10));
+    }
     
     await next();
 });
@@ -137,6 +165,39 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// --- TACTICAL UPGRADE: Remote Node-Lock Enforcement ---
+// This middleware acts as a global 'Kill-Switch' guard. If a branch is suspended at HQ, 
+// all users belonging to that branch are instantly redirected to the lockdown screen.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        // Skip check for the lockdown page itself and the logout process to avoid infinite loops
+        var path = context.Request.Path.Value?.ToLower() ?? "";
+        if (!path.Contains("/home/suspended") && !path.Contains("/home/logout"))
+        {
+            var db = context.RequestServices.GetRequiredService<coretex_finalproj.Data.ApplicationDbContext>();
+            var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                // We join with Branch to check the IsSuspended status in one query
+                var isSuspended = await db.Users
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.Branch != null && u.Branch.IsSuspended)
+                    .FirstOrDefaultAsync();
+
+                if (isSuspended)
+                {
+                    context.Response.Redirect("/Home/Suspended");
+                    return;
+                }
+            }
+        }
+    }
+    await next();
+});
 
 app.MapControllerRoute(
     name: "cashier_pos",

@@ -95,6 +95,7 @@ namespace coretex_finalproj.Controllers
                 return View();
             }
 
+            // EF Core parameterizes this automatically - no raw SQL concatenation
             var user = await _userManager.Users.Include(u => u.Branch)
                 .FirstOrDefaultAsync(u => u.Email == loginId || u.UserName == loginId);
 

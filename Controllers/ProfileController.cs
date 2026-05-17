@@ -54,22 +54,24 @@ namespace coretex_finalproj.Controllers
         public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user == null) return NotFound();
+            if (user == null) return Json(new { success = false, message = "Session expired. Please login again." });
 
             var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
             if (result.Succeeded)
             {
-                // LOG TO CEO AUDIT TRAIL
+                // --- TACTICAL UPGRADE: Session Nuke (Atomic Logout) ---
+                await _userManager.UpdateSecurityStampAsync(user);
+
                 var auditLog = (AuditLoggingService)HttpContext.RequestServices.GetRequiredService(typeof(AuditLoggingService));
-                await auditLog.LogActivityAsync("SECURITY_IDENTITY_UPDATE", $"User {user.Email} updated their personal authentication credentials.");
+                await auditLog.LogActivityAsync("SECURITY_IDENTITY_UPDATE", $"User {user.Email} updated their credentials. Forced global session purge initiated.");
                 
-                TempData["Success"] = "SECURITY SYNCHRONIZED: Password updated and logged to audit trail.";
+                return Json(new { success = true, message = "SECURITY SYNCHRONIZED: Password updated. Purging stale sessions..." });
             }
-            else
-            {
-                TempData["Error"] = "AUTHENTICATION FAILED: " + string.Join(", ", result.Errors.Select(e => e.Description));
-            }
-            return RedirectToAction("Index");
+
+            return Json(new { 
+                success = false, 
+                message = "AUTHENTICATION FAILED: " + string.Join(", ", result.Errors.Select(e => e.Description)) 
+            });
         }
 
         [HttpPost]
@@ -77,13 +79,30 @@ namespace coretex_finalproj.Controllers
         {
             if (avatar != null && avatar.Length > 0)
             {
+                // --- TACTICAL UPGRADE: File Integrity Validation ---
+                // 1. Size Limit (2MB) - Stop Buffer Exhaustion early
+                if (avatar.Length > 2 * 1024 * 1024)
+                {
+                    TempData["Error"] = "SECURITY ALERT: Upload rejected. Maximum file size is 2MB.";
+                    return RedirectToAction("Index");
+                }
+
+                // 2. Type Verification (Simple check)
+                var allowedTypes = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                var ext = Path.GetExtension(avatar.FileName).ToLower();
+                if (!allowedTypes.Contains(ext))
+                {
+                    TempData["Error"] = "SECURITY ALERT: Invalid file type. Only JPG, PNG, and GIF allowed.";
+                    return RedirectToAction("Index");
+                }
+
                 var user = await _userManager.GetUserAsync(User);
                 if (user == null) return NotFound();
 
                 var uploadsFolder = Path.Combine(_environment.WebRootPath, "uploads", "avatars");
                 if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
 
-                var fileName = $"{user.Id}_{avatar.FileName}";
+                var fileName = $"{user.Id}{ext}"; // Simplified filename for safety
                 var filePath = Path.Combine(uploadsFolder, fileName);
 
                 using (var stream = new FileStream(filePath, FileMode.Create))
@@ -94,7 +113,7 @@ namespace coretex_finalproj.Controllers
                 user.ProfilePicturePath = $"/uploads/avatars/{fileName}";
                 await _userManager.UpdateAsync(user);
 
-                TempData["Success"] = "Avatar updated!";
+                TempData["Success"] = "Avatar updated successfully!";
             }
             return RedirectToAction("Index");
         }

@@ -19,5 +19,6 @@ namespace coretex_finalproj.Models
 
         public string BranchCode { get; set; } = string.Empty;
         public bool IsArchived { get; set; } = false;
+        public bool IsSuspended { get; set; } = false;
     }
 }

@@ -111,7 +111,7 @@ namespace coretex_finalproj.Controllers
 
                 // System Infrastructure Metrics
                 var activeBranchCount = await _context.Branches.CountAsync(b => b.IsActive && !b.IsArchived);
-                
+
                 ViewBag.ActiveNodes = activeBranchCount;
                 ViewBag.TotalStaff = await _userManager.Users.CountAsync();
                 ViewBag.SystemUptime = "99.98%";
@@ -201,7 +201,7 @@ namespace coretex_finalproj.Controllers
             if (branch != null)
             {
                 branch.IsArchived = true;
-                
+
                 // ATOMIC DEACTIVATION of all staff in this branch
                 var branchStaff = await _context.Users.Where(u => u.BranchId == id).ToListAsync();
                 foreach (var s in branchStaff)
@@ -258,12 +258,13 @@ namespace coretex_finalproj.Controllers
             var branchOccupancy = await _context.Users
                 .Where(u => u.BranchId != null && (u.Role == "BRANCH_ADMIN" || u.Role == "FINANCE"))
                 .GroupBy(u => u.BranchId)
-                .Select(g => new { 
-                    BranchId = g.Key, 
-                    Roles = g.Select(u => u.Role).ToList() 
+                .Select(g => new
+                {
+                    BranchId = g.Key,
+                    Roles = g.Select(u => u.Role).ToList()
                 })
                 .ToDictionaryAsync(x => x.BranchId!.Value, x => x.Roles);
-            
+
             ViewBag.BranchOccupancy = branchOccupancy;
 
             var users = await query.ToListAsync();
@@ -299,7 +300,7 @@ namespace coretex_finalproj.Controllers
             // --- TACTICAL UPGRADE: High-Entropy Temporary Password ---
             // Instead of predictable passwords, we generate a truly random 12-char string.
             string tempPassword = GenerateRandomPassword(12);
-            
+
             var user = new AppUser
             {
                 UserName = email,
@@ -404,7 +405,7 @@ namespace coretex_finalproj.Controllers
             // --- SOFT DELETE (ARCHIVING) ---
             user.IsActive = false;
             var result = await _userManager.UpdateAsync(user);
-            
+
             if (result.Succeeded)
             {
                 await _auditLog.LogActivityAsync("USER_ARCHIVE", $"Archived personnel access for {user.Email}.");
@@ -449,7 +450,8 @@ namespace coretex_finalproj.Controllers
                         <p style='color:#64748b; font-size:12px;'>Please log in and change this immediately using the Strength Meter on your profile page.</p>
                     </div>";
 
-                await _emailSender.SendEmailAsync(user.Email, "Security Reset - CORETEX Intelligence", emailBody);
+                if (!string.IsNullOrEmpty(user.Email))
+                    await _emailSender.SendEmailAsync(user.Email, "Security Reset - CORETEX Intelligence", emailBody);
 
                 await _auditLog.LogActivityAsync("USER_PASSWORD_RESET", $"Security credentials reset for: {user.Email}");
                 TempData["Message"] = $"SUCCESS: Password for {user.Email} has been reset. New key sent via email.";
@@ -589,7 +591,7 @@ namespace coretex_finalproj.Controllers
         {
             var goals = await _context.BranchGoals.Include(g => g.Branch).ToListAsync();
             ViewBag.Branches = await _context.Branches.Where(b => !b.IsArchived).ToListAsync();
-            
+
             // Fetch live threshold alerts from the database
             ViewBag.Notifications = await _context.SystemNotifications
                 .Where(n => n.Type == "KPI" || n.Type == "CRITICAL" || n.Type == "WARNING")
@@ -609,7 +611,7 @@ namespace coretex_finalproj.Controllers
         {
             ViewBag.Branches = await _context.Branches.Where(b => !b.IsArchived && b.IsActive).ToListAsync();
             ViewBag.CeoUsers = await _userManager.GetUsersInRoleAsync("CEO");
-            
+
             var summary = new BusinessSummaryViewModel
             {
                 TotalRevenue = await _context.Sales.Where(s => !s.IsArchived).SumAsync(s => s.Amount),
@@ -625,13 +627,13 @@ namespace coretex_finalproj.Controllers
         [Authorize(Roles = "ADMIN")]
         public async Task<IActionResult> SaveReportSchedule(bool enabled, string frequency, int? dayOfWeek, string time, string recipients, string reportTypes)
         {
-            var hqBranch = await _context.Branches.FirstOrDefaultAsync(b => b.BranchCode == "CORETEX-HQ") 
+            var hqBranch = await _context.Branches.FirstOrDefaultAsync(b => b.BranchCode == "CORETEX-HQ")
                            ?? await _context.Branches.FirstOrDefaultAsync();
 
             if (hqBranch == null) return BadRequest("No branches found to associate schedule.");
 
             var schedule = await _context.ReportSchedules.FirstOrDefaultAsync() ?? new ReportSchedule { BranchId = hqBranch.Id };
-            
+
             schedule.IsEnabled = enabled;
             schedule.Frequency = frequency;
             schedule.DayOfWeek = dayOfWeek;
@@ -736,7 +738,7 @@ namespace coretex_finalproj.Controllers
                     existing.RiskAlertLevel = request.RiskAlertLevel;
                     existing.UpdatedAt = DateTime.Now;
                     _context.KpiThresholds.Update(existing);
-                    
+
                     await _auditLog.LogActivityAsync("STRATEGY_ADJUST", diffLog);
                 }
                 else
@@ -750,7 +752,7 @@ namespace coretex_finalproj.Controllers
                         RiskAlertLevel = request.RiskAlertLevel,
                         IsActive = true
                     });
-                    
+
                     await _auditLog.LogActivityAsync("STRATEGY_INIT", $"Initial thresholds deployed to Node {bId}.");
                 }
 
@@ -772,10 +774,10 @@ namespace coretex_finalproj.Controllers
             }
 
             await _context.SaveChangesAsync();
-            string logMsg = request.BranchId == "global" 
+            string logMsg = request.BranchId == "global"
                 ? "Deployed global KPI safety thresholds across all active branches."
                 : $"Updated strategic KPI thresholds for a specific branch node.";
-            
+
             await _auditLog.LogActivityAsync("KPI_CONFIG", logMsg);
 
             return Json(new { success = true, alerted = anyAlertTriggered });
@@ -798,7 +800,7 @@ namespace coretex_finalproj.Controllers
             {
                 threshold = await _context.KpiThresholds
                     .FirstOrDefaultAsync(t => t.BranchId == bId && t.IsActive);
-                
+
                 // Fallback: If this branch has no settings, show the latest global settings
                 if (threshold == null)
                 {
@@ -910,9 +912,9 @@ namespace coretex_finalproj.Controllers
 
                 string fileName = $"Coretex_Snapshot_{DateTime.Now:yyyyMMdd_HHmmss}.snap";
                 string json = System.Text.Json.JsonSerializer.Serialize(snapshot, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
-                
+
                 await _auditLog.LogActivityAsync("SYSTEM_SNAPSHOT_GEN", $"Generated portable system snapshot: {fileName}");
-                
+
                 return File(System.Text.Encoding.UTF8.GetBytes(json), "application/octet-stream", fileName);
             }
             catch (Exception ex)
@@ -951,7 +953,7 @@ namespace coretex_finalproj.Controllers
                 _context.KpiThresholds.RemoveRange(_context.KpiThresholds);
                 _context.ActivityLogs.RemoveRange(_context.ActivityLogs);
                 _context.Branches.RemoveRange(_context.Branches);
-                
+
                 await _context.SaveChangesAsync();
 
                 // Re-insert data
@@ -961,7 +963,7 @@ namespace coretex_finalproj.Controllers
                 if (data.GoalTargets != null) _context.GoalTargets.AddRange(data.GoalTargets);
                 if (data.KpiThresholds != null) _context.KpiThresholds.AddRange(data.KpiThresholds);
                 if (data.ActivityLogs != null) _context.ActivityLogs.AddRange(data.ActivityLogs);
-                
+
                 // Handle Personnel Restoration (Selective to avoid self-lockout)
                 if (data.Users != null)
                 {
@@ -969,19 +971,19 @@ namespace coretex_finalproj.Controllers
                     foreach (var u in data.Users)
                     {
                         if (u.Id == currentUserId) continue; // Safety skip
-                        
+
                         var existingUser = await _userManager.FindByIdAsync(u.Id);
                         if (existingUser == null)
                         {
                             var newUser = new AppUser
                             {
                                 Id = u.Id,
-                                UserName = u.UserName ?? "User_" + Guid.NewGuid().ToString().Substring(0,8),
+                                UserName = u.UserName ?? "User_" + Guid.NewGuid().ToString().Substring(0, 8),
                                 Email = u.Email ?? "no-email@coretex.com",
                                 FullName = u.FullName ?? "System User",
                                 BranchId = u.BranchId,
                                 Role = u.Role ?? "CASHIER",
-                                IsActive = false 
+                                IsActive = false
                             };
                             await _userManager.CreateAsync(newUser, "TempPass123!");
                         }
@@ -1032,7 +1034,7 @@ namespace coretex_finalproj.Controllers
                 if (data.GoalTargets != null) _context.GoalTargets.AddRange(data.GoalTargets);
                 if (data.KpiThresholds != null) _context.KpiThresholds.AddRange(data.KpiThresholds);
                 if (data.ActivityLogs != null) _context.ActivityLogs.AddRange(data.ActivityLogs);
-                
+
                 await _context.SaveChangesAsync();
                 await _auditLog.LogActivityAsync("SYSTEM_RESTORE", $"Full system recovery completed from snapshot: {fileName}");
 
@@ -1141,13 +1143,13 @@ namespace coretex_finalproj.Controllers
         [HttpGet]
         public async Task<IActionResult> RenameSandawaManager()
         {
-            var manager = await _userManager.FindByEmailAsync("manager@coretex.com") 
+            var manager = await _userManager.FindByEmailAsync("manager@coretex.com")
                         ?? await _userManager.FindByNameAsync("manager@coretex.com");
-                        
+
             if (manager == null) return Content("Account 'manager@coretex.com' not found in database.");
 
             string newEmail = "manager.sandawa@coretex.com";
-            
+
             // Update Identity Fields
             manager.Email = newEmail;
             manager.UserName = newEmail;
@@ -1172,9 +1174,9 @@ namespace coretex_finalproj.Controllers
             _context.Expenses.RemoveRange(expenses);
 
             await _context.SaveChangesAsync();
-            
+
             await _auditLog.LogActivityAsync("FULL_DATA_WIPE", "All Sales, Expenses, and Submissions were purged to restore a clean production state.");
-            
+
             return Content("Success! ALL data (Sales, Expenses, Submissions) has been purged. Your dashboard will now be 100% empty until you record new transactions.");
         }
 
@@ -1199,17 +1201,35 @@ namespace coretex_finalproj.Controllers
                 decimal expApril = branch.Name.Contains("HQ") ? 345000 : 310000;
 
                 // MARCH
-                _context.BranchSubmissions.Add(new BranchSubmission {
-                    BranchId = branch.Id, SubmissionYear = 2026, SubmissionMonth = 3,
-                    SalesRevenue = revMarch, Expenses = expMarch, Cogs = revMarch * 0.2m, Rent = 50000, Salaries = 100000, Utilities = 20000,
-                    Status = "Submitted", SubmittedAt = DateTime.Now.AddMonths(-2)
+                _context.BranchSubmissions.Add(new BranchSubmission
+                {
+                    BranchId = branch.Id,
+                    SubmissionYear = 2026,
+                    SubmissionMonth = 3,
+                    SalesRevenue = revMarch,
+                    Expenses = expMarch,
+                    Cogs = revMarch * 0.2m,
+                    Rent = 50000,
+                    Salaries = 100000,
+                    Utilities = 20000,
+                    Status = "Submitted",
+                    SubmittedAt = DateTime.Now.AddMonths(-2)
                 });
 
                 // APRIL
-                _context.BranchSubmissions.Add(new BranchSubmission {
-                    BranchId = branch.Id, SubmissionYear = 2026, SubmissionMonth = 4,
-                    SalesRevenue = revApril, Expenses = expApril, Cogs = revApril * 0.22m, Rent = 50000, Salaries = 105000, Utilities = 20000,
-                    Status = "Submitted", SubmittedAt = DateTime.Now.AddMonths(-1)
+                _context.BranchSubmissions.Add(new BranchSubmission
+                {
+                    BranchId = branch.Id,
+                    SubmissionYear = 2026,
+                    SubmissionMonth = 4,
+                    SalesRevenue = revApril,
+                    Expenses = expApril,
+                    Cogs = revApril * 0.22m,
+                    Rent = 50000,
+                    Salaries = 105000,
+                    Utilities = 20000,
+                    Status = "Submitted",
+                    SubmittedAt = DateTime.Now.AddMonths(-1)
                 });
             }
 
@@ -1238,7 +1258,7 @@ namespace coretex_finalproj.Controllers
             {
                 await _userManager.AddToRoleAsync(user, role);
             }
-            
+
             // Force password sync
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
             await _userManager.ResetPasswordAsync(user, token, password);
@@ -1252,7 +1272,7 @@ namespace coretex_finalproj.Controllers
             await CreateMasterAccount("ceo@coretex.com", "CEO", "Chief Executive Officer", "PasswordCeo1234!");
 
             var branchNames = new[] { "Sandawa", "Mintal", "Toril", "Matina", "Buhangin" };
-            
+
             // 1. FORCE DETACH ALL FOREIGN KEYS (The Nuclear Option)
             await _context.Database.ExecuteSqlRawAsync("UPDATE AspNetUsers SET BranchId = NULL");
             await _context.Database.ExecuteSqlRawAsync("UPDATE DailySummaries SET BranchId = NULL");
@@ -1269,14 +1289,15 @@ namespace coretex_finalproj.Controllers
 
             // 3. HARD DELETE DECOMMISSIONED BRANCHES
             var allBranches = await _context.Branches.ToListAsync();
-            foreach (var b in allBranches) {
+            foreach (var b in allBranches)
+            {
                 if (!branchNames.Contains(b.Name))
                 {
                     _context.Branches.Remove(b);
                 }
                 else
                 {
-                    b.IsArchived = true; 
+                    b.IsArchived = true;
                     b.IsActive = false;
                     _context.Branches.Update(b);
                 }
@@ -1290,13 +1311,14 @@ namespace coretex_finalproj.Controllers
                 string code = "CORETEX-" + name.ToUpper();
                 // Match by exact name OR branch code to prevent duplicates
                 var b = allBranches.FirstOrDefault(x => x.Name.Trim() == name || x.BranchCode == code);
-                
+
                 if (b == null)
                 {
-                    b = new Branch { 
+                    b = new Branch
+                    {
                         Id = Guid.NewGuid(),
-                        Name = name, 
-                        BranchCode = code, 
+                        Name = name,
+                        BranchCode = code,
                         Address = name + ", Davao City",
                         IsActive = true,
                         IsArchived = false
@@ -1320,7 +1342,7 @@ namespace coretex_finalproj.Controllers
             foreach (var branch in activeBranches)
             {
                 string bName = branch.Name;
-                
+
                 // Roles to deploy per branch (1 Manager, 1 Finance, 5 Cashiers)
                 var pList = new List<dynamic> {
                     new { Role = "BRANCH_ADMIN", Index = 1, Prefix = "manager", RoleName = "Manager" },
@@ -1336,10 +1358,10 @@ namespace coretex_finalproj.Controllers
                 {
                     string email = $"{p.Prefix}.{bName.ToLower()}@coretex.com";
                     // Password Pattern: [RoleName][BranchName][Index]2026!@#
-                    string password = p.RoleName == "Cashier" 
-                        ? $"{p.RoleName}{bName}{p.Index}2026!@#" 
+                    string password = p.RoleName == "Cashier"
+                        ? $"{p.RoleName}{bName}{p.Index}2026!@#"
                         : $"{p.RoleName}{bName}2026!@#";
-                    
+
                     var user = new AppUser
                     {
                         UserName = email,
@@ -1350,7 +1372,7 @@ namespace coretex_finalproj.Controllers
                         IsActive = true,
                         EmailConfirmed = true
                     };
-                    
+
                     var result = await _userManager.CreateAsync(user, password);
                     if (result.Succeeded) userCount++;
                 }
@@ -1388,8 +1410,8 @@ namespace coretex_finalproj.Controllers
                 if (!string.IsNullOrEmpty(email))
                 {
                     await _emailSender.SendEmailAsync(
-                        email, 
-                        $"[URGENT] Compliance Alert: {branch.Name} Node", 
+                        email,
+                        $"[URGENT] Compliance Alert: {branch.Name} Node",
                         $"<div style='font-family:sans-serif; padding:30px; border:2px solid #f59e0b; border-radius:20px; background-color:#fffaf0;'>" +
                         $"<div style='text-align:center; margin-bottom:20px;'>" +
                         $"<span style='background-color:#f59e0b; color:white; padding:5px 15px; border-radius:full; font-size:12px; font-weight:bold; text-transform:uppercase;'>System Directive</span>" +
@@ -1419,6 +1441,62 @@ namespace coretex_finalproj.Controllers
 
             return Ok();
         }
+
+        [HttpPost]
+        [Authorize(Roles = "CEO")]
+        public async Task<IActionResult> EmergencyLockdown()
+        {
+            try
+            {
+                var users = await _userManager.Users.ToListAsync();
+                foreach (var user in users)
+                {
+                    // Rotate security stamp: This instantly invalidates all active cookies/sessions
+                    await _userManager.UpdateSecurityStampAsync(user);
+                }
+
+                await _auditLog.LogActivityAsync("SYSTEM_LOCKDOWN", "CEO initiated an Emergency Global Lockdown. All active organizational sessions have been invalidated.");
+                await _notificationService.CreateNotificationAsync(null, "SECURITY_CRITICAL", "A Global Session Purge was initiated by Executive Order. System integrity verified.", "HIGH");
+
+                return Json(new { success = true, message = "LOCKDOWN SUCCESSFUL: All active sessions have been terminated. Total organizational re-authentication required." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Lockdown failed: " + ex.Message });
+            }
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "ADMIN,CEO")]
+        public async Task<IActionResult> ToggleBranchSuspension(Guid id)
+        {
+            try
+            {
+                var branch = await _context.Branches.FindAsync(id);
+                if (branch == null) return Json(new { success = false, message = "Branch not found." });
+
+                branch.IsSuspended = !branch.IsSuspended;
+                await _context.SaveChangesAsync();
+
+                var status = branch.IsSuspended ? "LOCKED" : "ACTIVE";
+                var logMsg = $"NODE_SECURITY: Branch {branch.Name} ({branch.BranchCode}) was remotely {status} by executive order.";
+                await _auditLog.LogActivityAsync("NODE_LOCK_TOGGLE", logMsg);
+                await _notificationService.CreateNotificationAsync(id, $"NODE {status}", $"This branch has been remotely {status.ToLower()} by HQ Security. All local transactions are suspended.", branch.IsSuspended ? "CRITICAL" : "INFO");
+
+                return Json(new
+                {
+                    success = true,
+                    message = $"Node {branch.Name} is now {status}.",
+                    isSuspended = branch.IsSuspended,
+                    statusText = status
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
         private string GenerateRandomPassword(int length)
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*";

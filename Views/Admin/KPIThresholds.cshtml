@@ -25,12 +25,23 @@
                     @(isCEO ? "Executive control panel for global operational safety limits." : $"Monitoring thresholds for {currentUser?.Branch?.Name ?? "Davao HQ"}.")
                 </p>
             </div>
-            @if (!canEdit) {
-                <div class="px-6 py-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center space-x-3">
-                    <div class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></div>
-                    <span class="text-[10px] font-black text-amber-500 uppercase tracking-widest">Executive Read-Only</span>
-                </div>
-            }
+            <div>
+                @if (isCEO) {
+                    <button onclick="triggerEmergencyLockdown()" class="px-8 py-4 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-xl shadow-rose-500/20 flex items-center space-x-3 group border-2 border-rose-400/30">
+                        <div class="p-1.5 bg-white/20 rounded-lg animate-pulse">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        </div>
+                        <span class="hidden md:inline">Global Security Purge</span>
+                        <span class="md:hidden">LOCKDOWN</span>
+                    </button>
+                }
+                else if (!canEdit) {
+                    <div class="px-6 py-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center space-x-3">
+                        <div class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></div>
+                        <span class="text-[10px] font-black text-amber-500 uppercase tracking-widest">Executive Read-Only</span>
+                    </div>
+                }
+            </div>
         </div>
         <!-- Decorative Background Elements -->
         <div class="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl"></div>
@@ -411,11 +422,34 @@
             return `${diffDays}d ago`;
         }
 
-        function clearAlertHistory() {
+        async function clearAlertHistory() {
             if (confirm('Are you sure you want to clear the alert history?')) {
                 localStorage.removeItem('coretex_threshold_alerts');
                 renderAlertHistory();
                 showToast('Alert history cleared');
+            }
+        }
+
+        async function triggerEmergencyLockdown() {
+            if (!confirm("⚠️ WARNING: CRITICAL SECURITY ACTION\n\nThis will instantly terminate EVERY active session across the entire organization. All staff (including you) will be kicked out and forced to re-log. This is a one-way security purge.\n\nPROCEED WITH GLOBAL LOCKDOWN?")) return;
+            
+            try {
+                const response = await fetch('/Admin/EmergencyLockdown', { 
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert(result.message);
+                    window.location.href = '/Home/Login';
+                } else {
+                    alert("Lockdown Failed: " + result.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("A system error occurred during the purge.");
             }
         }
 

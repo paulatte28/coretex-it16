@@ -4,6 +4,8 @@
     Layout = "_AdminLayout";
 }
 
+@Html.AntiForgeryToken()
+
 <div class="space-y-8">
     <!-- Header & Search -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -94,6 +96,9 @@
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 </button>
                             </form>
+                            <button onclick="toggleSuspension('@branch.Id')" class="w-10 h-10 rounded-xl @(branch.IsSuspended ? "bg-rose-600 text-white shadow-lg shadow-rose-200" : "bg-slate-50 text-slate-400") flex items-center justify-center hover:scale-110 transition-all border border-transparent hover:border-current/20" title="HQ Terminal Lockdown">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+                            </button>
                             <form asp-action="ArchiveBranch" asp-route-id="@branch.Id" method="post" class="inline" onsubmit="return confirm('Archive this branch?')">
                                 <button type="submit" class="w-10 h-10 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center hover:bg-rose-50 hover:text-rose-600 transition-all border border-transparent hover:border-rose-100" title="Archive Branch">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -107,6 +112,11 @@
                             <span class="px-2 py-0.5 @(branch.IsActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600") text-[9px] font-black uppercase tracking-widest rounded-md">
                                 @(branch.IsActive ? "Operational" : "Maintenance")
                             </span>
+                            @if (branch.IsSuspended) {
+                                <span class="px-2 py-0.5 bg-rose-600 text-white text-[9px] font-black uppercase tracking-widest rounded-md animate-pulse">
+                                    NODE LOCKED
+                                </span>
+                            }
                         </div>
                         <h4 class="text-2xl font-black text-slate-900 group-hover:text-indigo-600 transition-colors tracking-tight">@branch.Name</h4>
                         <p class="text-sm text-slate-400 font-bold flex items-center gap-2">
@@ -289,6 +299,29 @@
             const c = document.getElementById('edit-modal-card');
             c.classList.remove('scale-100', 'opacity-100'); c.classList.add('scale-95', 'opacity-0');
             setTimeout(() => { m.classList.add('hidden'); }, 500);
+        }
+
+        async function toggleSuspension(branchId) {
+            if (!confirm("⚠️ NODE CONTROL ADVISORY\n\nToggle operational status for this node? Locking will instantly block all terminal interactions for this branch.")) return;
+
+            try {
+                const response = await fetch('/Admin/ToggleBranchSuspension/' + branchId, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ""
+                    }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    window.location.reload();
+                } else {
+                    alert("Operation Failed: " + result.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Critical Connection Failure: HQ cannot reach node.");
+            }
         }
     </script>
 }

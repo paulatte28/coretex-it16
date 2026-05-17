@@ -237,7 +237,7 @@
                                         @((user.FullName ?? "U").Substring(0, 1).ToUpper())
                                     </div>
                                     <div>
-                                        <p class="font-black text-slate-400 text-sm tracking-tight">@user.FullName</p>
+                                        <p class="text-sm font-black text-slate-400 tracking-tight">@user.FullName</p>
                                         <p class="text-[10px] font-bold text-slate-300 uppercase tracking-widest mt-0.5">@user.Email</p>
                                     </div>
                                 </div>
@@ -425,6 +425,19 @@
 
 @section Scripts {
     <script>
+        function toggleMask(element, original) {
+            if (element.textContent.includes('*')) {
+                element.textContent = original;
+                element.classList.remove('text-slate-400', 'text-slate-300');
+                element.classList.add('text-indigo-600', 'font-black');
+            } else {
+                const parts = original.split('@@');
+                element.textContent = parts[0].substring(0, 2) + "****@@" + parts[1];
+                element.classList.add('text-slate-400');
+                element.classList.remove('text-indigo-600', 'font-black');
+            }
+        }
+
         function switchTab(tab) {
             document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
             document.getElementById('section-' + tab).classList.remove('hidden');

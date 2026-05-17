@@ -45,7 +45,7 @@
                         <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest px-1">Filter by Branch</label>
                         <select onchange="filterByBranch(this.value)" class="bg-white/10 border border-white/10 text-white text-xs font-bold rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all min-w-[200px]">
                             <option value="ALL" class="bg-slate-900">All Branches</option>
-                            @foreach (var branch in ViewBag.Branches as List<Branch>)
+                            @foreach (var branch in (ViewBag.Branches as List<Branch>) ?? new List<Branch>())
                             {
                                 <option value="@branch.Name.ToUpper()" class="bg-slate-900">@branch.Name</option>
                             }

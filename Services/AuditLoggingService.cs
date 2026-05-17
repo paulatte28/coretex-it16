@@ -24,7 +24,7 @@ namespace coretex_finalproj.Services
             var user = httpContext?.User;
             var userName = user?.Identity?.Name ?? "Anonymous";
             var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
-            
+
             Guid branchId = Guid.Empty;
 
             // Use explicit branch ID if provided (e.g. CEO setting target for a specific branch)
@@ -45,9 +45,9 @@ namespace coretex_finalproj.Services
             // Fallback for global actions
             if (branchId == Guid.Empty)
             {
-                 var branch = _context.Branches.FirstOrDefault(b => b.BranchCode == "MAIN") 
-                            ?? _context.Branches.FirstOrDefault();
-                 if (branch != null) branchId = branch.Id;
+                var branch = _context.Branches.FirstOrDefault(b => b.BranchCode == "MAIN")
+                           ?? _context.Branches.FirstOrDefault();
+                if (branch != null) branchId = branch.Id;
             }
 
             var role = user?.FindFirstValue(ClaimTypes.Role) ?? "Member";

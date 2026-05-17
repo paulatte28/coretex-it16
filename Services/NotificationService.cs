@@ -21,7 +21,7 @@ namespace coretex_finalproj.Services
             _context = context;
         }
 
-        public async Task CreateNotificationAsync(Guid branchId, string title, string message, string type)
+        public async Task CreateNotificationAsync(Guid? branchId, string title, string message, string type)
         {
             var notification = new Models.SystemNotification
             {
