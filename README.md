@@ -129,6 +129,8 @@ Used in the **Decision Support Analytics Module** to display live business news 
 
 - **Role-Based Access Control (RBAC)** — each user role has strictly defined access boundaries
 - **User Authentication** — secure login system per company account
+- **Security Compliance Handbook Sign-off** — Interactive checkbox-walled modal on the login portal requiring users to agree to system rules. Includes a standalone public policy handbook page (`/Home/SecurityPolicy`) linked globally in headers and footers.
+- **Presentation Mode OTP Bypass** — Direct authentication routing in presentation mode that bypasses active email-based OTP generation to ensure fluid, uninterrupted defense evaluations, marked by an active alert banner on the sign-in page.
 - **Input Validation** — all user inputs are validated server-side
 - **Activity Logging** — all system actions are recorded per branch
 - **SSL/HTTPS Encryption** — all data in transit is encrypted

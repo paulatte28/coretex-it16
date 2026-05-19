@@ -62,7 +62,7 @@ namespace coretex_finalproj.Controllers
                 if (User.IsInRole("FINANCE")) return Redirect("/finance/dashboard");
                 if (User.IsInRole("CASHIER")) return Redirect("/cashier/pos");
                 if (User.IsInRole("CEO")) return Redirect("/ceo/dashboard");
-                
+
                 // FALLBACK: If authenticated but no role found, log out to clear the stale session
                 return RedirectToAction("Logout", "Home");
             }
@@ -76,7 +76,7 @@ namespace coretex_finalproj.Controllers
         public async Task<IActionResult> Login(string email, string password, bool remember, string? returnUrl = null)
         {
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
-            
+
             // --- Suggestion 2: IP Rate Limiting ---
             if (_security.IsRateLimited(ipAddress, "Login"))
             {
@@ -120,21 +120,21 @@ namespace coretex_finalproj.Controllers
                 }
             }
 
-            // --- SECURITY ENFORCEMENT: Enforce 2FA for ALL users ---
-            if (!user.TwoFactorEnabled)
+            // --- SECURITY ENFORCEMENT: Enforce 2FA for ALL users (TEMPORARILY BYPASSED) ---
+            if (user.TwoFactorEnabled)
             {
-                user.TwoFactorEnabled = true;
+                user.TwoFactorEnabled = false;
                 await _userManager.UpdateAsync(user);
-                await _auditLog.LogActivityAsync("SECURITY_ENFORCE", $"MFA automatically enforced for {loginId} during login.");
+                await _auditLog.LogActivityAsync("SECURITY_DEACTIVATE", $"MFA temporarily deactivated for {loginId} due to bypass mode.");
             }
 
             var result = await _signInManager.PasswordSignInAsync(user, password, remember, lockoutOnFailure: true);
-            
+
             if (result.Succeeded)
             {
                 await ProcessSecurityAlerts(user, ipAddress);
                 await _auditLog.LogActivityAsync("LOGIN_SUCCESS", $"User {loginId} logged in.");
-                
+
                 // FORCE COOKIE REFRESH
                 await _signInManager.RefreshSignInAsync(user);
                 return await RedirectUserByRole(user, returnUrl);
@@ -142,29 +142,11 @@ namespace coretex_finalproj.Controllers
 
             if (result.RequiresTwoFactor)
             {
-                // --- SECURITY UPGRADE: PIN UNIQUENESS ---
-                // Rotate the security stamp BEFORE generating the token.
-                // This forces the system to create a BRAND NEW, unique PIN every single time
-                // a user hits the login screen, regardless of the expiration window.
-                await _userManager.UpdateSecurityStampAsync(user);
-
-                // 1. Generate PIN
-                var token = await _userManager.GenerateTwoFactorTokenAsync(user, "Email");
-                
-                // 2. Send via Email (Professional Template)
-                await _emailSender.SendEmailAsync(user.Email!, "Security Verification Code", 
-                    $"<div style='font-family:sans-serif; padding:30px; border:2px solid #e2e8f0; border-radius:24px; background-color:white;'>" +
-                    $"<h2 style='color:#001A4D; margin-top:0;'>Security Verification</h2>" +
-                    $"<p style='color:#64748b;'>Use the following code to complete your login to Coretex:</p>" +
-                    $"<div style='background:#f1f5f9; padding:20px; border-radius:16px; text-align:center; margin:20px 0;'>" +
-                    $"<span style='font-size:32px; font-weight:800; letter-spacing:8px; color:#006D68;'>{token}</span>" +
-                    $"</div>" +
-                    $"<p style='font-size:12px; color:#94a3b8;'>This code expires in 3 minutes. If you did not request this, please secure your account.</p>" +
-                    $"</div>");
-
-                await _auditLog.LogActivityAsync("LOGIN_2FA_CHALLENGE", $"PIN Challenge issued for {loginId}. OTP sent via email.");
-                
-                return RedirectToAction("VerifyOTP", new { email = loginId, rememberMe = remember, returnUrl });
+                // --- SECURITY BYPASS: Direct login for presentation ---
+                await _signInManager.SignInAsync(user, isPersistent: remember);
+                await ProcessSecurityAlerts(user, ipAddress);
+                await _auditLog.LogActivityAsync("LOGIN_SUCCESS", $"User {loginId} logged in (OTP Bypassed).");
+                return await RedirectUserByRole(user, returnUrl);
             }
 
             ViewData["LoginError"] = result.IsLockedOut
@@ -193,9 +175,9 @@ namespace coretex_finalproj.Controllers
             if (user != null)
             {
                 var token = await _userManager.GenerateTwoFactorTokenAsync(user, "Email");
-                await _emailSender.SendEmailAsync(user.Email!, "Your New Security Code", 
+                await _emailSender.SendEmailAsync(user.Email!, "Your New Security Code",
                     $"Your new One-Time Password (OTP) is: <b>{token}</b>. It will expire shortly.");
-                
+
                 await _auditLog.LogActivityAsync("LOGIN_2FA_RESEND", $"User {email} requested a new OTP.");
                 TempData["Message"] = "A new security code has been sent.";
             }
@@ -226,10 +208,10 @@ namespace coretex_finalproj.Controllers
                 // Rotate the security stamp to invalidate the used PIN immediately.
                 // This prevents "Replay Attacks" where the same code is used twice.
                 await _userManager.UpdateSecurityStampAsync(user);
-                
+
                 // RESET STRIKES: Clear the failed attempts count since they finally got it right
                 await _userManager.ResetAccessFailedCountAsync(user);
-                
+
                 // --- TACTICAL UPGRADE: Node-Lock Verification ---
                 var geo = await _geo.GetLocationAsync(HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
                 string loginStatus = "LOGIN_SUCCESS";
@@ -242,19 +224,19 @@ namespace coretex_finalproj.Controllers
                     if (branch != null && !string.IsNullOrEmpty(geo.City) && geo.City != "Unknown")
                     {
                         // Check if the branch name or address contains the city name (fuzzy match)
-                        bool isMatch = branch.Name.Contains(geo.City, StringComparison.OrdinalIgnoreCase) || 
+                        bool isMatch = branch.Name.Contains(geo.City, StringComparison.OrdinalIgnoreCase) ||
                                       branch.Address.Contains(geo.City, StringComparison.OrdinalIgnoreCase);
-                        
+
                         if (!isMatch)
                         {
                             loginStatus = "SECURITY_ALERT";
                             loginDescription = $"UNUSUAL_LOCATION: {email} (Assigned: {branch.Name}) logged in from {geo.City}. Potential account compromise.";
-                            
+
                             // Also trigger a system notification for the Admin
                             await _notificationService.CreateNotificationAsync(
-                                user.BranchId.Value, 
-                                "SECURITY: Unusual Login Node", 
-                                $"Account {email} accessed from {geo.City} (Expected: {branch.Name}).", 
+                                user.BranchId.Value,
+                                "SECURITY: Unusual Login Node",
+                                $"Account {email} accessed from {geo.City} (Expected: {branch.Name}).",
                                 "red"
                             );
                         }
@@ -262,7 +244,7 @@ namespace coretex_finalproj.Controllers
                 }
 
                 await _auditLog.LogActivityAsync(loginStatus, loginDescription);
-                
+
                 // ENSURE FRESH PRINCIPAL: Sync the new security stamp into the cookie
                 await _signInManager.RefreshSignInAsync(user);
                 return await RedirectUserByRole(user, returnUrl);
@@ -280,7 +262,7 @@ namespace coretex_finalproj.Controllers
             // --- REALISTIC SECURITY: Failed PIN Attempt Tracking ---
             await _userManager.AccessFailedAsync(user);
             int failedCount = await _userManager.GetAccessFailedCountAsync(user);
-            int maxAttempts = 5; 
+            int maxAttempts = 5;
 
             // --- TACTICAL UPGRADE: Response Throttling ---
             // If the user has failed 3+ times, we intentionally slow down the response 
@@ -328,19 +310,24 @@ namespace coretex_finalproj.Controllers
             var geo = await _geo.GetLocationAsync(ipAddress);
             var currentLocation = $"{geo.City}, {geo.CountryName}";
 
-         
+
             if (!string.IsNullOrEmpty(user.LastLoginLocation) && user.LastLoginLocation != currentLocation)
             {
-                await _emailSender.SendEmailAsync(user.Email!, "SECURITY ALERT: New Login Location", 
+                await _emailSender.SendEmailAsync(user.Email!, "SECURITY ALERT: New Login Location",
                     $"We detected a login to your Coretex account from a new location: <b>{currentLocation}</b>. " +
                     $"Your previous login was from: <b>{user.LastLoginLocation}</b>. If this wasn't you, please reset your password immediately.");
-                
+
                 await _auditLog.LogActivityAsync("SECURITY_ALERT", $"New location detected for {user.Email}: {currentLocation}");
             }
 
             user.LastLoginIP = ipAddress;
             user.LastLoginLocation = currentLocation;
             await _userManager.UpdateAsync(user);
+        }
+
+        public IActionResult SecurityPolicy()
+        {
+            return View();
         }
 
         public IActionResult Privacy()

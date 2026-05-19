@@ -167,6 +167,21 @@
 
         <!-- Login Card -->
         <div class="glass-card rounded-3xl p-8 shadow-2xl">
+            <!-- OTP Bypass Operational Banner -->
+            <div class="mb-6 p-4 bg-amber-500/10 border border-amber-500/25 rounded-2xl flex items-start gap-3">
+                <div class="w-10 h-10 bg-amber-500/20 text-amber-600 rounded-xl flex items-center justify-center flex-shrink-0 animate-pulse">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="text-xs font-black text-amber-800 uppercase tracking-wider">MFA / OTP Protocol Offline</h4>
+                    <p class="text-[11px] text-amber-700/90 mt-0.5 leading-relaxed font-semibold">
+                        Multi-Factor Authentication (OTP verification challenges) is temporarily disabled to streamline final defense evaluations and presentation flows.
+                    </p>
+                </div>
+            </div>
+
             <!-- Error Message (hidden by default) -->
             <div id="error-message"
                 class="@(string.IsNullOrEmpty(loginError) ? "hidden" : "") mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl">
@@ -192,6 +207,19 @@
                         </svg>
                     </div>
                     <p class="text-amber-700 text-sm font-medium">Your session has expired. Please sign in again.</p>
+                </div>
+            </div>
+
+            <!-- Security Policy Warning -->
+            <div id="security-policy-warning" class="hidden mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <p class="text-red-700 text-sm font-medium">You must accept the Security Policy & Operational Governance to sign in.</p>
                 </div>
             </div>
 
@@ -260,6 +288,17 @@
                         class="text-sm font-semibold text-secondary hover:text-primary transition-colors">
                         Forgot password?
                     </a>
+                </div>
+
+                <!-- Security Policy Checkbox -->
+                <div class="p-4 bg-slate-50 border border-slate-200/60 rounded-2xl">
+                    <label class="flex items-start cursor-pointer group select-none">
+                        <input type="checkbox" id="accept-security-policy"
+                            class="w-5 h-5 rounded-md border-slate-300 text-secondary focus:ring-secondary focus:ring-offset-0 cursor-pointer mt-0.5 flex-shrink-0" />
+                        <span class="ml-3 text-xs text-slate-500 group-hover:text-slate-900 transition-colors leading-relaxed">
+                            I accept the <a href="javascript:void(0)" onclick="openSecurityPolicyModal()" class="font-bold text-secondary hover:text-primary underline">Security Compliance Handbook</a> and system rules.
+                        </span>
+                    </label>
                 </div>
 
                 <!-- Login Button -->
@@ -356,7 +395,26 @@
         const errorText = document.getElementById('error-text');
 
         if (loginForm && loginBtn && btnText && btnArrow && btnSpinner) {
-            loginForm.addEventListener('submit', () => {
+            loginForm.addEventListener('submit', (e) => {
+                const acceptPolicy = document.getElementById('accept-security-policy');
+                const warningMsg = document.getElementById('security-policy-warning');
+                
+                if (acceptPolicy && !acceptPolicy.checked) {
+                    e.preventDefault();
+                    if (warningMsg) {
+                        warningMsg.classList.remove('hidden');
+                        warningMsg.classList.add('error-shake');
+                        setTimeout(() => {
+                            warningMsg.classList.remove('error-shake');
+                        }, 500);
+                    }
+                    return;
+                }
+
+                if (warningMsg) {
+                    warningMsg.classList.add('hidden');
+                }
+
                 btnText.textContent = 'Signing in...';
                 btnArrow.classList.add('hidden');
                 btnSpinner.classList.remove('hidden');
@@ -384,7 +442,142 @@
                 errorText.textContent = 'Account locked. Contact administrator.';
             }
         }
+        // Security Policy Modal Logic
+        function openSecurityPolicyModal() {
+            const modal = document.getElementById('security-policy-modal');
+            const content = document.getElementById('security-policy-modal-content');
+            if (modal && content) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 50);
+            }
+        }
+
+        function closeSecurityPolicyModal() {
+            const modal = document.getElementById('security-policy-modal');
+            const content = document.getElementById('security-policy-modal-content');
+            if (modal && content) {
+                content.classList.remove('scale-100', 'opacity-100');
+                content.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function acceptPolicyInModal() {
+            const checkbox = document.getElementById('accept-security-policy');
+            if (checkbox) {
+                checkbox.checked = true;
+            }
+            closeSecurityPolicyModal();
+            const warningMsg = document.getElementById('security-policy-warning');
+            if (warningMsg) {
+                warningMsg.classList.add('hidden');
+            }
+        }
     </script>
+
+
+    <!-- Security Policy Modal -->
+    <div id="security-policy-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] hidden items-center justify-center p-4 transition-all duration-300">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300 flex flex-col max-h-[85vh]" id="security-policy-modal-content">
+            <!-- Modal Header -->
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 to-primary text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black tracking-tight">Security Compliance Handbook</h3>
+                        <p class="text-[9px] text-emerald-300 font-bold uppercase tracking-widest">System Rules & Standards</p>
+                    </div>
+                </div>
+                <button onclick="closeSecurityPolicyModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Modal Content (Scrollable) -->
+            <div class="p-6 overflow-y-auto space-y-4 text-slate-700 max-h-[60vh] bg-slate-50/50">
+                <p class="text-xs text-slate-500 leading-relaxed font-semibold">
+                    This handbook defines the official security rules that all Coretex users must follow. These standards ensure the platform remains a secure, professional, and trustworthy environment for all organizational data.
+                </p>
+                
+                <div class="space-y-4">
+                    <!-- User Responsibilities -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1 h-3.5 bg-secondary rounded-full"></span>
+                            User Responsibilities
+                        </h4>
+                        <div class="space-y-2 pl-2">
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Credential Confidentiality:</strong> Keep your email, password, and OTP codes private at all times. Never share your login details with anyone. Doing so is a security violation.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Strong Password Maintenance:</strong> Create and maintain a strong password with at least 12 characters, including uppercase, lowercase, numbers, and special characters. Change your password immediately if compromised.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Session Management:</strong> Always log out of Coretex before walking away from your computer. The system automatically logs you out after 20 minutes of inactivity.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">OTP Handling:</strong> One-Time Passwords are private and valid for only 120 seconds. Never share them. Report unsolicited OTPs immediately.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Proactive Reporting:</strong> Report unexpected login alerts, unauthorized changes, or strange system notifications to the System Administrator immediately.</p>
+                        </div>
+                    </div>
+
+                    <!-- System Standards -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1 h-3.5 bg-secondary rounded-full"></span>
+                            System Standards
+                        </h4>
+                        <div class="space-y-2 pl-2">
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Authorized Use Only:</strong> Coretex is for work purposes only. Do not use it for personal or non-work-related activities.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Data Confidentiality:</strong> All data in the system, including financial reports, employee records, and business strategies, is confidential. Exporting or sharing without authorization is prohibited.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">No Security Bypassing:</strong> Any attempt to bypass security controls, access data outside your role, or exploit the system will lead to permanent account closure and potential legal action.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Device Security:</strong> Only access Coretex from secure, trusted devices. Avoid public computers or unsecured networks.</p>
+                        </div>
+                    </div>
+
+                    <!-- System Administrator Standards -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1 h-3.5 bg-secondary rounded-full"></span>
+                            System Administrator Standards
+                        </h4>
+                        <div class="space-y-2 pl-2">
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Principle of Least Privilege:</strong> Only give staff the minimum access required to perform their roles. Additional access requires documented authorization.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Credential Provisioning:</strong> Accounts are provisioned with system-generated high-entropy passwords sent straight to employee emails. Admins do not have plain-text access.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Audit Review:</strong> Regularly check the Activity Log and Audit Trail for anomalous behavior to protect system integrity.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Lockdown Authority:</strong> Terminal Kill-Switch and Global Security Purge are restricted to emergency scenarios and must be fully justified and logged.</p>
+                        </div>
+                    </div>
+
+                    <!-- Compliance Oversight -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1 h-3.5 bg-secondary rounded-full"></span>
+                            Compliance Oversight
+                        </h4>
+                        <div class="space-y-2 pl-2">
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Activity Auditing:</strong> All user actions are automatically recorded in unalterable logs. These logs are reviewed to enforce compliance.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Policy Enforcement:</strong> Violating these rules may result in account suspension, permanent access loss, or company disciplinary action.</p>
+                            <p class="text-[11px] text-slate-600"><strong class="text-slate-800 font-bold">Continuous Improvement:</strong> The handbook and security infrastructure will be updated periodically to mitigate emerging vectors and threats.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-6 border-t border-slate-100 flex items-center gap-3 bg-white">
+                <button onclick="closeSecurityPolicyModal()" class="flex-1 px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors text-xs">Close</button>
+                <button onclick="acceptPolicyInModal()" class="flex-1 px-6 py-3 bg-secondary text-white font-bold rounded-xl hover:bg-teal-700 transition-colors text-xs">I Accept & Agree</button>
+            </div>
+        </div>
+    </div>
 </body>
 
 </html>

@@ -1,0 +1,137 @@
+@{
+    ViewData["Title"] = "Security Compliance Handbook";
+}
+
+<div class="max-w-4xl mx-auto px-6 py-12 space-y-8">
+    <!-- Header -->
+    <div class="border-b border-slate-200 pb-6">
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">Security Compliance Handbook</h1>
+        <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1">System Rules and Standards</p>
+    </div>
+
+    <!-- Intro -->
+    <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200/60">
+        <p class="text-slate-600 text-sm leading-relaxed font-medium">
+            This handbook defines the official security rules that all Coretex users must follow. These standards ensure the platform remains a secure, professional, and trustworthy environment for all organizational data.
+        </p>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="space-y-8">
+        
+        <!-- 1. User Responsibilities -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                <span class="w-1.5 h-6 bg-secondary rounded-full"></span>
+                User Responsibilities
+            </h2>
+            <ul class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <li class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Credential Confidentiality</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Keep your email, password, and OTP codes private at all times. Never share your login details with anyone — including coworkers or supervisors. Doing so is a security violation.</p>
+                </li>
+                <li class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Strong Password Maintenance</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Create and maintain a strong password with at least 12 characters, including uppercase and lowercase letters, numbers, and special characters. Change your password immediately if you think your account may be at risk.</p>
+                </li>
+                <li class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Session Management</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Always log out of Coretex before walking away from your computer. The system will automatically log you out after 20 minutes of no activity, but do not rely on this — always log out yourself.</p>
+                </li>
+                <li class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">OTP Handling</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">The One-Time Password sent to your email during login is private and only valid for 120 seconds. Never share it with anyone. If you receive an OTP without trying to log in, report it to your administrator right away.</p>
+                </li>
+                <li class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm md:col-span-2">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Proactive Reporting</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Report anything unusual — such as unexpected login alerts, changes you did not make, or strange system notifications — to the System Administrator immediately.</p>
+                </li>
+            </ul>
+        </section>
+
+        <!-- 2. System Standards -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                <span class="w-1.5 h-6 bg-secondary rounded-full"></span>
+                System Standards
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Authorized Use Only</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Coretex is for work purposes only. Do not use it for personal or non-work-related activities.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Data Confidentiality</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">All data in the system — including financial reports, employee records, and business strategies — is confidential. Do not share or export it outside the organization without proper authorization.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">No Security Bypassing</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Any attempt to get around security controls, access data outside your role, or exploit the system will result in your account being permanently closed and may lead to legal action.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Device Security</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Only access Coretex from secure, trusted devices. Avoid logging in from public computers or unsecured networks.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. System Administrator Standards -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                <span class="w-1.5 h-6 bg-secondary rounded-full"></span>
+                System Administrator Standards
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Principle of Least Privilege</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Only give new staff the minimum access they need to do their job. Extra permissions must not be granted without a clear, documented reason.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Credential Provisioning</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">New staff accounts are set up with system-generated passwords sent directly to the staff member's personal email. Administrators do not have access to anyone's plain-text password.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Audit Review</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Regularly check the Activity Log and Audit Trail for anything unusual to keep the system secure.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Lockdown Authority</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">The Terminal Kill-Switch and Global Security Purge are emergency tools only. Their use must be justified, recorded, and communicated to all affected staff.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Compliance Oversight -->
+        <section class="space-y-4">
+            <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                <span class="w-1.5 h-6 bg-secondary rounded-full"></span>
+                Compliance Oversight
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Activity Auditing</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">All user actions are automatically recorded. These logs cannot be changed and are reviewed by administrators to check for rule violations.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Policy Enforcement</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Not following the rules in this handbook may result in account suspension, permanent loss of access, or disciplinary action based on company policy.</p>
+                </div>
+                <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <h4 class="text-sm font-bold text-slate-800 mb-1">Continuous Improvement</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">This handbook and the system's security settings will be reviewed and updated regularly to keep up with new threats and best practices.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Agreement action -->
+    <div class="pt-4 flex items-center gap-3">
+        <a href="/Home/Login" class="px-5 py-3 bg-secondary hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition-all uppercase tracking-wider">
+            Return to Login
+        </a>
+        <a href="/" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all uppercase tracking-wider">
+            Go to Homepage
+        </a>
+    </div>
+</div>

@@ -107,6 +107,7 @@
                 <div class="flex items-center space-x-2 md:space-x-4">
                     <a href="/" class="nav-link-premium @(Context.Request.Path == "/" ? "active" : "")">Home</a>
                     <a href="/Home/Privacy" class="nav-link-premium @(Context.Request.Path == "/Home/Privacy" ? "active" : "")">Privacy</a>
+                    <a href="/Home/SecurityPolicy" class="nav-link-premium @(Context.Request.Path == "/Home/SecurityPolicy" ? "active" : "")">Security Policy</a>
                     <a href="/ceo/dashboard" class="nav-link-premium @(Context.Request.Path == "/ceo/dashboard" ? "active" : "")">Dashboard</a>
                     <a href="/Admin" class="nav-link-premium">Admin</a>
                     <a href="/Home/Login" class="ml-4 px-6 py-3 bg-slate-900 text-white text-xs font-black rounded-xl hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/10">
@@ -121,9 +122,15 @@
         @RenderBody()
     </main>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - coretex_finalproj - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="border-t border-slate-200 mt-auto py-8 bg-white/50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-bold text-slate-500 uppercase tracking-widest">
+            <div>
+                &copy; 2026 - CORETEX Decision Engine
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/Home/Privacy" class="hover:text-slate-900 transition-colors">Privacy Policy</a>
+                <a href="/Home/SecurityPolicy" class="hover:text-slate-900 transition-colors">Security Policy & Governance</a>
+            </div>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
